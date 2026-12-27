@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shopee Virtual Try-On — Phòng Thử Đồ Ảo Kiểu EU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Editorial Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">F</span>
+          <div>
+            <h1>ATELIER TRY-ON</h1>
+            <p>Thử đồ Shopee ảo · Chốt đơn chuyển khoản khỏi lo lệch form</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="savings-pill" id="savings-pill" title="Tổng tiền tiết kiệm khi chuyển khoản trước so với COD">
+            Tiết kiệm khi bank trước: <strong id="total-saved">0đ</strong>
+          </div>
+          <button id="btn-export" class="btn btn-dark">Xuất ảnh so sánh .PNG</button>
+        </div>
+      </header>
+
+      <!-- Main 3-Column EU Fitting Room Layout -->
+      <main class="workspace">
+        <!-- LEFT: Person Photo & Live Camera + Shopee Wardrobe -->
+        <aside class="panel left-panel">
+          <section class="card">
+            <div class="card-head">
+              <h2>1. Ảnh của bạn</h2>
+              <span class="tag">Riêng tư 100%</span>
+            </div>
+            <div class="btn-grid">
+              <label class="btn btn-outline file-btn">
+                Tải ảnh lên
+                <input type="file" id="input-person" accept="image/*" hidden />
+              </label>
+              <button id="btn-camera" class="btn btn-accent">Bật Camera AR</button>
+            </div>
+            <button id="btn-demo-person" class="btn btn-subtle full">Dùng người mẫu thử sẵn</button>
+            <p class="hint">
+              Mẹo: Chụp chính diện, đứng thẳng vai, đủ sáng để AI bắt dáng tự động chuẩn nhất.
+            </p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>2. Thêm đồ từ Shopee</h2>
+              <span class="tag orange">Auto tách nền</span>
+            </div>
+            <div class="form-stack">
+              <label class="btn btn-dark file-btn full">
+                Chọn ảnh sản phẩm Shopee
+                <input type="file" id="input-garment" accept="image/*" hidden />
+              </label>
+              <input type="text" id="garment-name" class="input" placeholder="Tên món (VD: Áo khoác bomber đen)" />
+              <input type="url" id="garment-url" class="input" placeholder="Link Shopee (để mở lại chốt đơn)" />
+              <div class="price-row">
+                <input type="number" id="price-bank" class="input" placeholder="Giá Bank (đ)" min="0" />
+                <input type="number" id="price-cod" class="input" placeholder="Giá COD (đ)" min="0" />
+              </div>
+              <button id="btn-add-wardrobe" class="btn btn-subtle full">Lưu vào tủ đồ so sánh</button>
+            </div>
+          </section>
+
+          <section class="card grow">
+            <div class="card-head">
+              <h2>Tủ đồ thử nghiệm</h2>
+              <span class="mono muted" id="wardrobe-count">4 món</span>
+            </div>
+            <div class="wardrobe-list" id="wardrobe-list"></div>
+          </section>
+        </aside>
+
+        <!-- CENTER: Interactive Fitting Room Stage -->
+        <section class="stage-wrap">
+          <div class="stage-toolbar">
+            <div class="tool-group">
+              <button id="btn-autofit" class="btn btn-accent small">AI Auto-Fit vào vai</button>
+              <button id="btn-compare" class="btn btn-outline small">So sánh Trước / Sau</button>
+              <button id="btn-flip" class="btn btn-outline small">Lật ngang</button>
+              <button id="btn-reset-garment" class="btn btn-subtle small">Đặt lại</button>
+            </div>
+            <span class="stage-status mono" id="stage-status">Chế độ kéo thả &amp; Auto-Fit</span>
+          </div>
+
+          <div class="canvas-shell" id="canvas-shell">
+            <video id="webcam" autoplay playsinline muted hidden></video>
+            <canvas id="stage-canvas"></canvas>
+
+            <!-- Before / After Divider Handle -->
+            <div class="compare-divider hidden" id="compare-divider">
+              <div class="divider-handle">↔</div>
+              <span class="cmp-label left">Trước</span>
+              <span class="cmp-label right">Sau khi mặc</span>
+            </div>
+          </div>
+
+          <div class="stage-footer">
+            <span>Kéo trực tiếp món đồ để di chuyển · Cuộn chuột để phóng to/thu nhỏ</span>
+            <a href="https://huggingface.co/spaces/yisol/IDM-VTON" target="_blank" rel="noreferrer" class="ai-link">
+              Muốn AI gấp nếp vải 3D siêu thật? Mở IDM-VTON ↗
+            </a>
+          </div>
+        </section>
+
+        <!-- RIGHT: Fine-Tune Fit, Cutout & Lighting -->
+        <aside class="panel right-panel">
+          <section class="card">
+            <div class="card-head">
+              <h2>Tinh chỉnh dáng áo</h2>
+            </div>
+
+            <label class="slider-field">
+              <span>Độ rộng <b class="mono" id="val-scale">100%</b></span>
+              <input type="range" id="ctrl-scale" min="25" max="260" value="100" />
+            </label>
+
+            <label class="slider-field">
+              <span>Tỉ lệ dọc <b class="mono" id="val-stretch-y">100%</b></span>
+              <input type="range" id="ctrl-stretch-y" min="60" max="160" value="100" />
+            </label>
+
+            <label class="slider-field">
+              <span>Xoay nghiêng <b class="mono" id="val-rotate">0°</b></span>
+              <input type="range" id="ctrl-rotate" min="-45" max="45" value="0" />
+            </label>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Tách nền &amp; ánh sáng</h2>
+            </div>
+
+            <label class="slider-field">
+              <span>Độ nhạy tách nền trắng <b class="mono" id="val-cutout">38</b></span>
+              <input type="range" id="ctrl-cutout" min="0" max="110" value="38" />
+            </label>
+
+            <label class="toggle">
+              <input type="checkbox" id="ctrl-autocut" checked />
+              <span>Tự động xóa nền trắng Shopee</span>
+            </label>
+
+            <label class="slider-field">
+              <span>Độ sáng áo <b class="mono" id="val-bright">100%</b></span>
+              <input type="range" id="ctrl-bright" min="55" max="145" value="100" />
+            </label>
+
+            <label class="slider-field">
+              <span>Độ trong suốt <b class="mono" id="val-opacity">96%</b></span>
+              <input type="range" id="ctrl-opacity" min="30" max="100" value="96" />
+            </label>
+          </section>
+
+          <section class="card active-item-card" id="active-item-card">
+            <div class="card-head">
+              <h2>Đánh giá chốt đơn</h2>
+            </div>
+            <p class="active-name" id="active-name">Áo khoác Bomber Navy</p>
+            <div class="price-summary mono" id="active-price-info">
+              Bank trước: <strong>289.000đ</strong> · COD: <span>329.000đ</span>
+            </div>
+            <div class="verdict-row">
+              <button class="verdict-btn" data-verdict="buy">Hợp, chốt!</button>
+              <button class="verdict-btn" data-verdict="maybe">Cân nhắc</button>
+              <button class="verdict-btn" data-verdict="skip">Bỏ qua</button>
+            </div>
+            <a id="active-shopee-link" href="#" target="_blank" rel="noreferrer" class="btn btn-dark full hidden">
+              Mở link Shopee để mua ↗
+            </a>
+          </section>
+        </aside>
+      </main>
+
+      <div class="toast hidden" id="toast"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
